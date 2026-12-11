@@ -76,6 +76,7 @@ jobs:
             /p:Configuration=$env:CONFIG `
             /p:Platform=$env:PLATFORM `
             /p:RuntimeIdentifier=${{ steps.rid.outputs.rid }} `
+            /p:WinoDebugIdentity=false `
             /p:GenerateAppxPackageOnBuild=true `
             /p:AppxBundle=Never `
             /p:UapAppxPackageBuildMode=SideloadOnly `
