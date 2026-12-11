@@ -54,19 +54,15 @@ jobs:
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2
 
-      - name: Create self-signed signing certificate
+      - name: Stage the committed stable signing certificate
         shell: pwsh
         run: |
-          # Subject MUST match the manifest <Identity Publisher="..."> value exactly.
-          $subject = "CN=51FBDAF3-E212-4149-89A2-A2636B3BC911"
-          $cert = New-SelfSignedCertificate `
-            -Type Custom -Subject $subject -KeyUsage DigitalSignature `
-            -FriendlyName "Wino Reskin CI" -CertStoreLocation "Cert:\CurrentUser\My" `
-            -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}false")
-          $pwd = ConvertTo-SecureString -String $env:CERT_PWD -Force -AsPlainText
-          Export-PfxCertificate -Cert $cert -FilePath "$env:GITHUB_WORKSPACE\WinoReskin.pfx" -Password $pwd | Out-Null
-          Export-Certificate  -Cert $cert -FilePath "$env:GITHUB_WORKSPACE\WinoReskin.cer" | Out-Null
-          Write-Host "Certificate thumbprint: $($cert.Thumbprint)"
+          # Stable self-signed cert committed at .github/signing/ (throwaway key, public on purpose).
+          # Trust its .cer in Trusted People once and every future build stays trusted.
+          Copy-Item "$env:GITHUB_WORKSPACE\.github\signing\WinoReskin.pfx" "$env:GITHUB_WORKSPACE\WinoReskin.pfx" -Force
+          Copy-Item "$env:GITHUB_WORKSPACE\.github\signing\WinoReskin.cer" "$env:GITHUB_WORKSPACE\WinoReskin.cer" -Force
+          $c = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2("$env:GITHUB_WORKSPACE\WinoReskin.cer")
+          Write-Host "Using committed stable certificate, thumbprint: $($c.Thumbprint)"
 
       - name: Build & package MSIX
         shell: pwsh
